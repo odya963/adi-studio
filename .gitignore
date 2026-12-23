@@ -1,0 +1,5 @@
+.env
+data/
+skills/
+__pycache__/
+*.pyc

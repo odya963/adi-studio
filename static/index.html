@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adi Studio — وكيل ذكاء اصطناعي وصناعة فيديو</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #0b1026; color: #f5f2ea; }
+  header { padding: 20px; background: #121a3d; }
+  main { max-width: 860px; margin: auto; padding: 20px; display: grid; gap: 20px; }
+  section { background: #151d42; border-radius: 14px; padding: 18px; }
+  textarea, input, select { width: 100%; box-sizing: border-box; padding: 12px; border-radius: 10px;
+    border: 1px solid #33407c; background: #0e1430; color: inherit; margin: 8px 0; }
+  button { background: #d4a017; color: #141414; border: 0; padding: 12px 20px;
+    border-radius: 10px; font-weight: 700; cursor: pointer; margin: 4px; }
+  pre { white-space: pre-wrap; background: #0e1430; padding: 14px; border-radius: 10px; }
+  video { width: 100%; max-width: 360px; border-radius: 12px; }
+  .badge { display: inline-block; background: #24306b; padding: 4px 10px; border-radius: 999px; margin: 2px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Adi Studio</h1>
+  <p>وكيل ذكاء اصطناعي (كلاود أو أي نموذج) + توليد فيديو محلي وMuse Video من ميتا</p>
+  <div id="status"></div>
+</header>
+<main>
+  <section>
+    <h2>المحادثة مع الوكيل</h2>
+    <select id="provider">
+      <option value="">تلقائي (كلاود أولًا إن وُجد مفتاحه)</option>
+      <option value="claude">Claude</option>
+      <option value="openai-compatible">نموذج متوافق مع OpenAI</option>
+      <option value="offline">محلي دون مفتاح</option>
+    </select>
+    <textarea id="message" rows="3" placeholder="اسأل الوكيل أو اطلب خطة فيديو..."></textarea>
+    <button onclick="sendChat()">إرسال</button>
+    <pre id="chatOut"></pre>
+  </section>
+  <section>
+    <h2>توليد فيديو من فكرة</h2>
+    <textarea id="idea" rows="2" placeholder="فكرة الفيديو بسطر واحد..."></textarea>
+    <button onclick="makeVideo()">ابنِ الخطة وولّد الفيديو</button>
+    <button onclick="museVideo()">جرّب Muse Video (ميتا)</button>
+    <pre id="planOut"></pre>
+    <div id="videoOut"></div>
+  </section>
+  <section>
+    <h2>علّم الوكيل مهارة</h2>
+    <input id="skillName" placeholder="اسم المهارة">
+    <textarea id="skillBody" rows="3" placeholder="متى تُستعمل وخطواتها..."></textarea>
+    <button onclick="learn()">احفظ المهارة</button>
+    <pre id="skillOut"></pre>
+  </section>
+</main>
+<script>
+async function api(path, body) {
+  const res = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(body)});
+  return res.json();
+}
+async function loadStatus() {
+  const s = await (await fetch('/api/status')).json();
+  document.getElementById('status').innerHTML =
+    s.providers.map(p => `<span class="badge">${p.name}: ${p.available ? 'جاهز' : 'غير مربوط'}</span>`).join('') +
+    `<span class="badge">Muse Video: ${s.muse_video.connected ? 'مربوط' : 'غير مربوط'}</span>` +
+    `<span class="badge">مهارات: ${s.skills.length}</span>`;
+}
+async function sendChat() {
+  const out = document.getElementById('chatOut');
+  out.textContent = '...';
+  const r = await api('/api/chat', {message: document.getElementById('message').value,
+    provider: document.getElementById('provider').value || null});
+  out.textContent = r.error || (`[${r.provider}]\n` + r.reply);
+}
+async function makeVideo() {
+  const planOut = document.getElementById('planOut');
+  planOut.textContent = 'أبني الخطة...';
+  const r = await api('/api/video-plan', {idea: document.getElementById('idea').value,
+    provider: document.getElementById('provider').value || null});
+  if (r.error) { planOut.textContent = r.error; return; }
+  planOut.textContent = JSON.stringify(r.plan, null, 2);
+  const v = await api('/api/video-render', {title: r.plan.title, scenes: r.plan.scenes});
+  document.getElementById('videoOut').innerHTML = v.error ? v.error :
+    `<video controls src="${v.url}"></video><p><a href="${v.url}" download>تنزيل الفيديو</a></p>`;
+}
+async function museVideo() {
+  const r = await api('/api/muse-video', {prompt: document.getElementById('idea').value});
+  document.getElementById('planOut').textContent = JSON.stringify(r, null, 2);
+}
+async function learn() {
+  const r = await api('/api/learn', {name: document.getElementById('skillName').value,
+    body: document.getElementById('skillBody').value});
+  document.getElementById('skillOut').textContent = r.error || ('حُفظت المهارة: ' + r.skill);
+  loadStatus();
+}
+loadStatus();
+</script>
+</body>
+</html>
