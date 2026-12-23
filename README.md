@@ -13,6 +13,12 @@
 
 فكّ الضغط ثم شغّل `python3 server.py` وافتح `http://localhost:8000`.
 
+## شكل التطبيق
+
+| الرئيسية والمحادثة | توليد الفيديو | المهارات |
+|---|---|---|
+| ![الرئيسية](docs/screenshots/home.svg) | ![الفيديو](docs/screenshots/video.svg) | ![المهارات](docs/screenshots/skills.svg) |
+
 ## الميزات
 
 - **محادثة مع الوكيل**: اختيار المزود (Claude أولًا إن وُجد مفتاحه، ثم
